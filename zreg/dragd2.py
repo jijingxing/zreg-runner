@@ -24,8 +24,11 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import websockets
 
-sys.path.insert(0, '/home/jijingxing')
-from captcha_lab_human_track import generate_drag
+# 包內模組：package 模式(zreg.dragd2)與腳本模式(python3 zreg/dragd2.py)都能 import
+try:
+    from zreg.human_track import generate_drag
+except ImportError:
+    from human_track import generate_drag
 
 import os
 CDP_LIST = os.environ.get('DRAGD_CDP', 'http://127.0.0.1:9222/json/list')

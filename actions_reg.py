@@ -31,9 +31,16 @@ BASE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, BASE)
 os.chdir(BASE)
 
+# 本地/盒子跑法：倉庫根若有 .env（不進 git）先載入；runner 由 workflow env 注入，不受影響
+if os.path.isfile(f'{BASE}/.env'):
+    for _l in open(f'{BASE}/.env'):
+        if '=' in _l and not _l.lstrip().startswith('#'):
+            _k, _v = _l.strip().split('=', 1)
+            os.environ.setdefault(_k, _v)
+
 import numpy  # noqa: F401  (reg_loop 依赖)
-import reg_loop as R
-from proxy_pool import check as proxy_check, fetch_list as proxy_fetch
+from zreg import reg_loop as R
+from zreg.proxy_pool import check as proxy_check, fetch_list as proxy_fetch
 
 TARGET = 10
 LANE_ID = os.environ.get('LANE_ID', '')
@@ -245,7 +252,7 @@ def start_stack(proxy_url):
     if ':' in _cred:
         env['RELAY_USER'], env['RELAY_PASS'] = _cred.split(':', 1)      # 上游代理密码 → dragd 自动应答 407
     _procs['dragd'] = subprocess.Popen(
-        [py, '-u', f'{BASE}/dragd2.py'], env=env, cwd=BASE,
+        [py, '-u', f'{BASE}/zreg/dragd2.py'], env=env, cwd=BASE,
         stdout=open(f'{BASE}/dragd.log', 'ab'), stderr=subprocess.STDOUT)
 
     # 条件等待：dragd 就绪（单次 sleep ≤0.5s，总上限 30s）
@@ -517,7 +524,7 @@ def one_round(trial):
         except Exception as e:
             _dbg_push(st)
             return False, email, f'HOLE-ERR {repr(e)[:40]}', None
-        _ox = st.get('ox') or 0
+
         target = st['bg']['x'] + (hx - x0) * (st['bg']['w'] / st['bg']['nw'])
         off = target - st['bg']['x']
         if not (6 <= off <= st['bg']['w'] - 6):
@@ -544,8 +551,7 @@ def one_round(trial):
                     st2 = _wait_widget(8)
                     if st2.get('slider') and st2.get('bg'):
                         st = st2
-                        _ox = st.get('ox') or 0
-        target = st['bg']['x'] + (hx - x0) * (st['bg']['w'] / st['bg']['nw'])
+                        target = st['bg']['x'] + (hx - x0) * (st['bg']['w'] / st['bg']['nw'])
                     continue
                 return False, email, f'DRAG-ERR {repr(e)[:40]}', None
             except Exception as e:
@@ -594,8 +600,8 @@ def one_round(trial):
 def activate(email, pw, proxy_url, alt_proxies=None, rotate_hook=None):
     """内联激活：CloudMail 找 token → verify/finish/oauth（全部走当前代理）。
     返回 (state_dict|None, reason)。"""
-    from zreg_min.mailbox import CloudMail
-    from zreg_min import http_box
+    from zreg.mailbox import CloudMail
+    from zreg import http_box
     http_box.set_thread_proxy(proxy_url)  # 换代理后重建 opener
 
     name = email.split('@')[0]
@@ -725,7 +731,7 @@ def _zh(jwt, mid):
 def plan_active(jwt, mid):
     """(active: True/False/None, http_status)。None=查询失败。
     status 401/403 = 号的 token 死了（真实失败）；405/429/0 = 这个出口被拦（换出口）。"""
-    from zreg_min import http_box
+    from zreg import http_box
     s, r, _ = http_box.http_json(
         "GET", f"https://zcode.z.ai/api/v1/zcode-plan/billing/balance?app_version={ZVER}",
         headers=_zh(jwt, mid), timeout=25)
@@ -738,7 +744,7 @@ def plan_active(jwt, mid):
 
 def current_plan_id(jwt, mid):
     """当前 claim 活动 plan_id（marketing/touch，每周变，不硬编码）。"""
-    from zreg_min import http_box
+    from zreg import http_box
     s, r, _ = http_box.http_json(
         "GET", "https://zcode.z.ai/api/v1/marketing/touch?seq=0&locale=en-US",
         headers=_zh(jwt, mid), timeout=25)
@@ -756,7 +762,7 @@ def current_plan_id(jwt, mid):
 
 
 def claim_post(jwt, mid, tok, plan_id):
-    from zreg_min import http_box
+    from zreg import http_box
     h = _zh(jwt, mid)
     h.update({"X-Aliyun-Captcha-Verify-Param": tok,
               "X-Aliyun-Captcha-Verify-Region": "cn",
@@ -781,7 +787,7 @@ def claim_plan(jwt, mid, proxy_url, max_drag=14, alt_proxies=None):
     """领 Start Plan：本地 zclaim 页起 cn 区滑块 → dragd 拖 → token → POST claim → balance 判定。
     出口被拦（balance 405/429/连不上）时依次换 alt_proxies 重试。
     返回 (active: bool, why: str)。"""
-    from zreg_min import http_box
+    from zreg import http_box
     import random
     R.PORT = DRAGD_PORT          # reg_loop 默认 19223；只有 one_round 会设，补领路径必须自己设
     exits = [proxy_url] + [p for p in (alt_proxies or []) if p != proxy_url][:5]
@@ -864,12 +870,12 @@ return JSON.stringify({ids,rf,err:String(window.__err||'').slice(0,40),res:res.s
 
 
 def _claim_plan_on_exit(jwt, mid, proxy_url, max_drag):
-    from zreg_min import http_box
+    from zreg import http_box
     import random
     plan_id = current_plan_id(jwt, mid)
     # 页面必须是 about:blank（revive5 配方）：场景 11xygtvd 疑似配了域名限制，http://127.0.0.1 来源下
     # SDK 初始化正常但静默不创建任何 widget DOM（11-24 诊断实证：ids=[] 且 refresh() 无报错）
-    from dragd2 import ZCLAIM_PAGE
+    from zreg.dragd2 import ZCLAIM_PAGE
     tid = (_tab('new', url='about:blank#zclaim').get('targetId'))
     try:
         wait_for(lambda: R.ev('document.readyState==="complete"', 6) is True, 10, 0.5)
@@ -903,8 +909,7 @@ def _claim_plan_on_exit(jwt, mid, proxy_url, max_drag):
                 hx, x0 = R.hole(st)
             except Exception as e:
                 return False, f'HOLE-ERR {repr(e)[:40]}'
-            _ox = st.get('ox') or 0
-        target = st['bg']['x'] + (hx - x0) * (st['bg']['w'] / st['bg']['nw'])
+            target = st['bg']['x'] + (hx - x0) * (st['bg']['w'] / st['bg']['nw'])
             rq = urllib.request.Request(f'http://127.0.0.1:{DRAGD_PORT}/dragto3',
                 data=json.dumps({'sx': st['slider']['x'] + 20, 'sy': st['slider']['y'] + 20,
                                  'target_x': round(target, 1)}).encode(),
@@ -996,7 +1001,7 @@ def _expired():
 
 def _activate_worker(q, lane_url):
     """后台激活：verify → finish（429 换出口）→ oauth；落盘 + 推 collector。浏览器 lane 不等它。"""
-    from zreg_min import http_box as _hb
+    from zreg import http_box as _hb
     while True:
         email = q.get()
         if email is None:

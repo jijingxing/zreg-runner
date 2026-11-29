@@ -1,10 +1,13 @@
 __pycache__/
 *.pyc
+.env
+.public/
+var/
 accounts.jsonl
-actions_state.json
+actions_state*.json
 actions_reg.log
 dragd.log
+chrome.log
 proxies.json
 zreg_state_out/
 cred_out/
-chrome.log

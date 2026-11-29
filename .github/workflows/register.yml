@@ -15,7 +15,7 @@ on:
         description: 'JSON list of parallel jobs, e.g. [1,2,3,4]'
         default: '[1,2,3,4]'
   schedule:
-    - cron: '0 1,9,17 * * *'   # 每 8h 一轮
+    - cron: '23 1,9,17 * * *'   # 每 8h 一轮（錯開整點：GH 整點排程易飢餓）
 
 concurrency:
   group: register

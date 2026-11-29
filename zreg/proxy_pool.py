@@ -22,6 +22,16 @@ SOURCES = [
     "https://raw.githubusercontent.com/officialputuid/KangProxy/KangProxy/http/http.txt",
     "https://raw.githubusercontent.com/officialputuid/KangProxy/KangProxy/https/https.txt",
     "https://raw.githubusercontent.com/sunny9577/proxy-scraper/master/generated/http_proxies.txt",
+    'https://api.proxyscrape.com/v3/free-proxy-list/get?request=displayproxies&protocol=http&timeout=10000&country=CN&ssl=all&anonymity=all',
+    'https://proxylist.geonode.com/api/proxy-list?limit=500&page=1&sort_by=lastChecked&sort_type=desc&protocols=http%2Chttps&country=CN',
+    'https://raw.githubusercontent.com/vakhov/fresh-proxy-list/master/http.txt',
+    'https://raw.githubusercontent.com/proxy4parsing/proxy-list/main/http.txt',
+    'https://raw.githubusercontent.com/MuRongPI/ProxyList/main/http.txt',
+    'https://raw.githubusercontent.com/roosterkid/openproxylist/main/HTTP_RAW.txt',
+    'https://www.proxy-list.download/api/v1/get?type=http',
+    'https://raw.githubusercontent.com/mmpx12/proxy-list/master/http.txt',
+    'https://raw.githubusercontent.com/yemixzy/proxy-list/main/proxies/http.txt',
+    'https://raw.githubusercontent.com/almroot/proxylist/master/http.txt'
 ]
 # clarketm 格式: ip:port 后面带元数据
 PAT = re.compile(r"(\d{1,3}(?:\.\d{1,3}){3}:\d{2,5})")
