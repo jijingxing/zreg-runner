@@ -197,7 +197,9 @@ def start_stack(proxy_url):
     """启动 Xvfb + chrome(代理) + dragd，条件等待就绪。"""
     _kill_stack()
     xvfb_bin = _which('Xvfb') or os.path.expanduser('~/x-root/usr/bin/Xvfb')
-    chrome_bin = _which('google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser')
+    chrome_bin = os.environ.get('CHROME_BIN') or _which('google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser')
+    if chrome_bin and not os.path.isfile(chrome_bin):
+        chrome_bin = _which('google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser')  # CHROME_BIN 路徑無效則回退自動探測
     py = sys.executable
     if not (xvfb_bin and chrome_bin):
         raise RuntimeError(f'missing binaries: xvfb={xvfb_bin} chrome={chrome_bin}')
