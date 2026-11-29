@@ -201,8 +201,10 @@ def start_stack(proxy_url):
     if chrome_bin and not os.path.isfile(chrome_bin):
         chrome_bin = _which('google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser')  # CHROME_BIN 路徑無效則回退自動探測
     py = sys.executable
-    if not (xvfb_bin and chrome_bin):
-        raise RuntimeError(f'missing binaries: xvfb={xvfb_bin} chrome={chrome_bin}')
+    if not chrome_bin:
+        raise RuntimeError('missing chrome binary (set CHROME_BIN or install google-chrome/chromium)')
+    if not (os.environ.get('ZREG_REAL_DISPLAY') or xvfb_bin):
+        raise RuntimeError('missing Xvfb (install xvfb, or headless: CHROME_EXTRA=--headless=new + ZREG_REAL_DISPLAY=1)')
 
     ensure_xvfb(xvfb_bin)
     if not os.environ.get('ZREG_REAL_DISPLAY'):
