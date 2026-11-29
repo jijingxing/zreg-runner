@@ -233,7 +233,7 @@ def start_stack(proxy_url):
 
     # CDP 就绪：盒子上 Chrome 先把 DevTools 绑到 [::1]，127.0.0.1 要晚很久 → 两个都试，谁通用谁
     cdp_base = None
-    dl = time.time() + 60
+    dl = time.time() + int(os.environ.get('ZREG_CDP_WAIT', '60'))   # 小内存机器换页慢，可调大
     while time.time() < dl and not cdp_base:
         for _b in (f'http://127.0.0.1:{CDP_PORT}', f'http://[::1]:{CDP_PORT}'):
             if _http_ok(_b + '/json/version'):
